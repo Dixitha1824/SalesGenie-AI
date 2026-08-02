@@ -219,13 +219,15 @@ Required JSON format:
     # Call Gemini
     # --------------------------------------------------------
 
+    import traceback
+
     try:
         result = ask_gemini_json(prompt)
-
     except Exception as e:
+        traceback.print_exc()
         raise HTTPException(
             status_code=500,
-            detail=f"AI scoring failed: {str(e)}"
+            detail=str(e)
         )
 
     # --------------------------------------------------------

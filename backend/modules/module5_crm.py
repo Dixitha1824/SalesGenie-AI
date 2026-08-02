@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 from database.connection import get_db
 from database.models import Lead, CRMSyncLog
@@ -52,7 +52,7 @@ def sync_lead_to_crm(lead_id: int, db: Session = Depends(get_db)):
     sync_status = "Success"
     records_synced = 1
     error_message = None
-    synced_at = datetime.utcnow()
+    synced_at = datetime.now(timezone.utc)
 
     new_sync_log = CRMSyncLog(
         lead_id=lead_id,

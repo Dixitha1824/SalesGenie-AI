@@ -1,10 +1,17 @@
 import streamlit as st
 from database import get_all_leads
 from company_analysis import analyze_company
+from modules.gauge import render_score_gauge, render_engagement_badge, render_conversion_bar
 
 
 def show():
-    st.subheader("Analyze Company")
+    st.markdown('<div class="card-title">Analyze Company</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="text-muted" style="font-size:12.5px; margin-top:-8px; margin-bottom:12px;">'
+        "Uses the same AI lead-scoring model as Outreach &rarr; Score Lead, "
+        "framed as company-level insight.</p>",
+        unsafe_allow_html=True,
+    )
 
     leads = get_all_leads()
 
@@ -22,7 +29,7 @@ def show():
         list(lead_options.keys())
     )
 
-    if st.button("Run Analysis"):
+    if st.button("✨ Run Analysis", use_container_width=True, type="primary"):
 
         lead = lead_options[selected]
 
@@ -42,44 +49,102 @@ def show():
                     return
 
                 # Safely read values
-                qualification_score = result.get(
-                    "qualification_score",
-                    0
-                )
+                qualification_score = result.get("qualification_score", 0)
+                company_name = result.get("company_name", lead[1])
+                industry = result.get("industry", lead[2])
+                engagement_level = result.get("engagement_level", "Unknown")
+                conversion_probability = result.get("conversion_probability", 0) or 0
+                insight = result.get("insight", "No insight available.")
+                opportunity = result.get("opportunity", "No opportunity identified.")
 
-                industry = result.get(
-                    "industry",
-                    lead[2]
-                )
+                st.divider()
+                st.markdown('<div class="eyebrow-label">Lead Intelligence</div>', unsafe_allow_html=True)
 
-                insight = result.get(
-                    "insight",
-                    "No insight available."
-                )
+                gauge_score = max(0, min(100, int(qualification_score)))
 
-                opportunity = result.get(
-                    "opportunity",
-                    "No opportunity identified."
-                )
+                # -----------------------------------------------------
+                # Row 1 — Overall Score | Company Snapshot | Conversion
+                # -----------------------------------------------------
+                col_score, col_snapshot, col_conversion = st.columns([1, 1, 1])
 
-                st.markdown("### Lead Intelligence")
+                with col_score:
+                    with st.container(border=True, key="intel_score_card"):
+                        st.markdown(
+                            '<div class="intel-card-header">'
+                            '<div class="intel-card-icon score">&#127919;</div>'
+                            '<div class="intel-card-title">Overall Lead Score</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(
+                            render_score_gauge(gauge_score, size=142),
+                            unsafe_allow_html=True,
+                        )
 
-                st.metric(
-                    "Qualification Score",
-                    f"{qualification_score} / 100"
-                )
+                with col_snapshot:
+                    with st.container(border=True, key="intel_snapshot_card"):
+                        st.markdown(
+                            '<div class="intel-card-header">'
+                            '<div class="intel-card-icon snapshot">&#127970;</div>'
+                            '<div class="intel-card-title">Company Snapshot</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(
+                            f"""
+                            <div class="info-row"><span class="info-key">Company</span><span class="info-value">{company_name}</span></div>
+                            <div class="info-row"><span class="info-key">Industry</span><span class="info-value">{industry}</span></div>
+                            <div class="info-row"><span class="info-key">Engagement</span><span class="info-value">{render_engagement_badge(engagement_level)}</span></div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
 
-                st.write(
-                    f"**Industry:** {industry}"
-                )
+                with col_conversion:
+                    with st.container(border=True, key="intel_conversion_card"):
+                        st.markdown(
+                            '<div class="intel-card-header">'
+                            '<div class="intel-card-icon conversion">&#128200;</div>'
+                            '<div class="intel-card-title">Conversion Probability</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(
+                            render_conversion_bar(conversion_probability),
+                            unsafe_allow_html=True,
+                        )
 
-                st.write(
-                    f"**Insight:** {insight}"
-                )
+                # -----------------------------------------------------
+                # Row 2 — AI Insight | Recommended Opportunity
+                # -----------------------------------------------------
+                col_insight, col_opportunity = st.columns(2)
 
-                st.write(
-                    f"**Opportunity:** {opportunity}"
-                )
+                with col_insight:
+                    with st.container(border=True, key="intel_insight_card"):
+                        st.markdown(
+                            '<div class="intel-card-header">'
+                            '<div class="intel-card-icon insight">&#128161;</div>'
+                            '<div class="intel-card-title">AI Insight</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(
+                            f'<div class="intel-card-body">{insight}</div>',
+                            unsafe_allow_html=True,
+                        )
+
+                with col_opportunity:
+                    with st.container(border=True, key="intel_opportunity_card"):
+                        st.markdown(
+                            '<div class="intel-card-header">'
+                            '<div class="intel-card-icon opportunity">&#128640;</div>'
+                            '<div class="intel-card-title">Recommended Opportunity</div>'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(
+                            f'<div class="intel-card-body">{opportunity}</div>',
+                            unsafe_allow_html=True,
+                        )
 
             except Exception as e:
 

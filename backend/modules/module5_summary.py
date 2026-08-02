@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from services.gemini_service import ask_gemini_json
 
 from database.connection import get_db
@@ -90,7 +90,7 @@ Return ONLY JSON.
         interaction_notes=result["interaction_notes"],
         ai_summary=result["ai_summary"],
         action_items=result["action_items"],
-        meeting_date=datetime.now(),
+        meeting_date=datetime.now(timezone.utc),
     )
 
     db.add(new_interaction)

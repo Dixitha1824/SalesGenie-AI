@@ -390,3 +390,22 @@ class SalesAnalytics(Base):
         "Lead",
         back_populates="sales_analytics"
     )
+# ============================================================
+# USER (append this class to the end of your existing
+# database/models.py — it uses the same Base/Column imports
+# that are already at the top of that file)
+# ============================================================
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    username = Column(String(100), unique=True, nullable=False, index=True)
+    email = Column(String(150), unique=True, nullable=False, index=True)
+    hashed_password = Column(String(255), nullable=False)
+
+    # "local" for username/password accounts, "google" for OAuth accounts
+    auth_provider = Column(String(50), default="local")
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

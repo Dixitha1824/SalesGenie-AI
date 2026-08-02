@@ -1,8 +1,11 @@
+import csv
+import io
 import textwrap
 
 import streamlit as st
 from database import (
     get_all_leads,
+    get_all_leads_full,
     get_lead_by_id,
     get_lead_details,
     update_lead,
@@ -111,76 +114,6 @@ BUDGET_CURRENCY_OPTIONS = [
     "Rupees (₹)",
     "Other",
 ]
-
-
-# ============================================================
-# Sample Leads
-# ============================================================
-
-_SAMPLE_COMPANIES = [
-    ("Nimbus Tech", "Technology", "Rahul Mehta", "rahul.mehta@nimbustech.io", "9810012345", "New"),
-    ("Blue Harbor Inc", "Finance", "Sarah Collins", "sarah.collins@blueharbor.com", "9810023456", "Hot"),
-    ("Fenwick Labs", "Healthcare", "Amit Sharma", "amit.sharma@fenwicklabs.com", "9810034567", "Warm"),
-    ("Grantline Manufacturing", "Manufacturing", "Priya Nair", "priya.nair@grantline.com", "9810045678", "New"),
-    ("Coral Retail Group", "Retail", "David Kim", "david.kim@coralretail.com", "9810056789", "Cold"),
-    ("Vertex Financial", "Finance", "Meera Iyer", "meera.iyer@vertexfin.com", "9810067890", "Hot"),
-    ("Solstice Health", "Healthcare", "John Abraham", "john.abraham@solsticehealth.com", "9810078901", "Qualified"),
-    ("Ironclad Systems", "Technology", "Neha Verma", "neha.verma@ironcladsys.com", "9810089012", "Warm"),
-    ("Harborline Retail", "Retail", "Kevin Rose", "kevin.rose@harborline.com", "9810090123", "New"),
-    ("Prime Manufacturing Co", "Manufacturing", "Anjali Gupta", "anjali.gupta@primemfg.com", "9810001234", "Contacted"),
-    ("Skyline Finance", "Finance", "Ravi Kumar", "ravi.kumar@skylinefin.com", "9810011235", "Hot"),
-    ("Cedarwood Health", "Healthcare", "Sophia Turner", "sophia.turner@cedarwoodhealth.com", "9810022346", "New"),
-    ("Quantum Retail", "Retail", "Arjun Reddy", "arjun.reddy@quantumretail.com", "9810033457", "Warm"),
-    ("Northgate Tech", "Technology", "Emily Davis", "emily.davis@northgatetech.com", "9810044568", "Qualified"),
-    ("Bridgeline Manufacturing", "Manufacturing", "Karan Malhotra", "karan.malhotra@bridgeline.com", "9810055679", "Cold"),
-    ("Anchor Financial", "Finance", "Isha Kapoor", "isha.kapoor@anchorfin.com", "9810066780", "New"),
-    ("Wellspring Health", "Healthcare", "Michael Chen", "michael.chen@wellspringhealth.com", "9810077891", "Hot"),
-    ("Retail Nexus", "Retail", "Divya Menon", "divya.menon@retailnexus.com", "9810088902", "Contacted"),
-    ("Coreline Technologies", "Technology", "Sam Wilson", "sam.wilson@corelinetech.com", "9810099013", "Warm"),
-    ("Summit Manufacturing", "Manufacturing", "Pooja Rao", "pooja.rao@summitmfg.com", "9810000124", "New"),
-]
-
-
-def _build_sample_leads():
-    leads = []
-
-    for i, (
-        company,
-        industry,
-        contact,
-        email,
-        phone,
-        status,
-    ) in enumerate(_SAMPLE_COMPANIES, start=1):
-
-        lead_id = f"sample-{i}"
-
-        leads.append(
-            (
-                lead_id,
-                company,
-                industry,
-                contact,
-                email,
-                phone,
-                status,
-                "2026-07-01",
-            )
-        )
-
-    return leads
-
-
-def _is_sample(lead_id):
-    return isinstance(lead_id, str) and lead_id.startswith("sample-")
-
-
-def _get_sample_lead(lead_id):
-    for lead in _build_sample_leads():
-        if lead[0] == lead_id:
-            return lead
-
-    return None
 
 
 def _badge_class(status):
@@ -408,8 +341,6 @@ def _render_add_lead_form():
                         result.get("lead_id"),
                     )
 
-                    st.session_state.show_add_form = False
-
                     st.success("Lead added successfully.")
 
                     st.rerun()
@@ -575,96 +506,6 @@ def _render_detail_panel():
             ),
             unsafe_allow_html=True,
         )
-
-        return
-
-    # --------------------------------------------------------
-    # Sample Lead
-    # --------------------------------------------------------
-
-    if _is_sample(lead_id):
-
-        lead = _get_sample_lead(
-            lead_id
-        )
-
-        if lead is None:
-
-            st.session_state.selected_lead_id = None
-
-            return
-
-        (
-            _,
-            company,
-            industry,
-            contact,
-            email,
-            phone,
-            status,
-            created_at,
-        ) = lead
-
-        st.markdown(
-            _html(
-                f"""
-                <div class="detail-header">
-                    <h3>{company}</h3>
-                    <span class="badge {_badge_class(status or 'New')}">
-                        {status or 'New'}
-                    </span>
-                </div>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
-
-        st.caption(
-            "Sample lead — for reference only, "
-            "not stored in your database."
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.text_input(
-                "Company name",
-                value=company,
-                disabled=True,
-            )
-
-            st.text_input(
-                "Contact name",
-                value=contact,
-                disabled=True,
-            )
-
-            st.text_input(
-                "Email",
-                value=email,
-                disabled=True,
-            )
-
-        with col2:
-
-            st.text_input(
-                "Industry",
-                value=industry,
-                disabled=True,
-            )
-
-            st.text_input(
-                "Phone",
-                value=phone,
-                disabled=True,
-            )
-
-            st.text_input(
-                "Status",
-                value=status,
-                disabled=True,
-            )
 
         return
 
@@ -1110,6 +951,87 @@ def _render_detail_panel():
 # CSV Import
 # ============================================================
 
+def _render_import_results(summary):
+
+    st.markdown(
+        '<div class="import-complete-banner">Import complete.</div>',
+        unsafe_allow_html=True,
+    )
+
+    stats = [
+        ("Total Rows", summary["total_rows"], "c1"),
+        ("Created", summary["added_count"], "c4"),
+        ("Duplicates Skipped", summary["skipped_count"], "c3"),
+        ("Errors", summary["failed_count"], "c2"),
+    ]
+
+    cols = st.columns(len(stats))
+
+    for col, (label, value, color_class) in zip(cols, stats):
+        with col:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="stat-card {color_class}">
+                        <div class="stat-label">{label}</div>
+                        <div class="stat-value">{value}</div>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+
+    results = summary["results"]
+
+    if not results:
+        return
+
+    status_badge_map = {
+        "Created": "badge-cold",
+        "Duplicate": "badge-warm",
+        "Failed": "badge-hot",
+    }
+
+    rows_html = []
+
+    for r in results:
+        badge_class = status_badge_map.get(r["status"], "badge-new")
+        rows_html.append(
+            _html(
+                f"""
+                <tr>
+                    <td>{r['row']}</td>
+                    <td><span class="badge {badge_class}">{r['status']}</span></td>
+                    <td>{r['company'] or '&mdash;'}</td>
+                    <td class="import-detail-cell">{r['detail'] or '&mdash;'}</td>
+                </tr>
+                """
+            )
+        )
+
+    table_html = _html(
+        f"""
+        <div class="import-results-wrap">
+            <table class="import-results-table">
+                <thead>
+                    <tr>
+                        <th>Row</th>
+                        <th>Status</th>
+                        <th>Company</th>
+                        <th>Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {''.join(rows_html)}
+                </tbody>
+            </table>
+        </div>
+        """
+    )
+
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
 def _render_csv_upload():
     st.markdown("#### Import leads from CSV")
 
@@ -1118,164 +1040,314 @@ def _render_csv_upload():
         "Duplicate leads based on email or phone will be skipped."
     )
 
+    if "csv_import_summary" not in st.session_state:
+        st.session_state.csv_import_summary = None
+
     uploaded_file = st.file_uploader(
         "Choose CSV file",
         type=["csv"],
         key="lead_csv_uploader",
     )
 
-    if uploaded_file is None:
-        return
+    if uploaded_file is not None:
 
-    try:
-        df = pd.read_csv(uploaded_file)
+        try:
+            raw_bytes = uploaded_file.getvalue()
 
-        if df.empty:
-            st.warning("The uploaded CSV file is empty.")
-            return
+            try:
+                text = raw_bytes.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw_bytes.decode("latin-1")
 
-        # Required fields
-        required_columns = [
-            "name",
-            "company",
-            "email",
-            "phone",
-            "industry",
-        ]
+            reader = csv.DictReader(io.StringIO(text))
 
-        missing_columns = [
-            col for col in required_columns
-            if col not in df.columns
-        ]
+            rows = list(reader)
 
-        if missing_columns:
-            st.error(
-                "Missing required CSV columns: "
-                + ", ".join(missing_columns)
-            )
-            return
+            if not rows:
+                st.warning("The uploaded CSV file is empty.")
+                return
 
-        st.write(
-            f"Found **{len(df)} lead(s)** in the CSV file."
-        )
+            # Normalize header names (case/whitespace-insensitive)
+            fieldnames = reader.fieldnames or []
+            normalized_map = {name: (name or "").strip().lower() for name in fieldnames}
 
-        if st.button(
-            "Import CSV Leads",
-            use_container_width=True,
-            key="import_csv_leads",
-        ):
-
-            added_count = 0
-            skipped_count = 0
-            failed_count = 0
-
-            progress = st.progress(0)
-
-            optional_columns = [
-                "location",
-                "company_size",
-                "job_title",
-                "budget_currency",
-                "budget_amount",
-                "lead_source",
-                "purchase_timeline",
-                "current_crm",
-                "pain_points",
-                "business_goals",
-                "status",
-                "notes",
+            # Required fields
+            required_columns = [
+                "name",
+                "company",
+                "email",
+                "phone",
+                "industry",
             ]
 
-            for index, row in df.iterrows():
+            present_columns = set(normalized_map.values())
 
-                try:
-                    # Convert NaN values to empty strings
-                    def get_value(column):
-                        value = row.get(column, "")
-                        if pd.isna(value):
-                            return ""
-                        return str(value).strip()
+            missing_columns = [
+                col for col in required_columns
+                if col not in present_columns
+            ]
 
-                    name = get_value("name")
-                    company = get_value("company")
-                    email = get_value("email")
-                    phone = get_value("phone")
-                    industry = get_value("industry")
-
-                    # Check required values
-                    if not all([
-                        name,
-                        company,
-                        email,
-                        phone,
-                        industry,
-                    ]):
-                        failed_count += 1
-                        continue
-
-                    # Duplicate check
-                    duplicate = find_duplicate_lead(
-                        email,
-                        phone,
-                    )
-
-                    if duplicate:
-                        skipped_count += 1
-                        continue
-
-                    # Add lead to backend
-                    add_lead(
-                        company_name=company,
-                        industry=industry,
-                        contact_name=name,
-                        email=email,
-                        phone=phone,
-                        location=get_value("location"),
-                        company_size=get_value("company_size"),
-                        job_title=get_value("job_title"),
-                        budget_currency=get_value("budget_currency"),
-                        budget_amount=get_value("budget_amount"),
-                        lead_source=get_value("lead_source"),
-                        purchase_timeline=get_value(
-                            "purchase_timeline"
-                        ),
-                        current_crm=get_value("current_crm"),
-                        pain_points=get_value("pain_points"),
-                        business_goals=get_value(
-                            "business_goals"
-                        ),
-                        status=get_value("status") or "New",
-                        notes=get_value("notes"),
-                    )
-
-                    added_count += 1
-
-                except Exception as e:
-                    failed_count += 1
-                    st.warning(
-                        f"Could not import row {index + 2}: {e}"
-                    )
-
-                progress.progress(
-                    (index + 1) / len(df)
+            if missing_columns:
+                st.error(
+                    "Missing required CSV columns: "
+                    + ", ".join(missing_columns)
                 )
+                return
 
-            st.success(
-                f"CSV import completed! "
-                f"Added: {added_count} | "
-                f"Skipped duplicates: {skipped_count} | "
-                f"Failed: {failed_count}"
+            st.write(
+                f"Found **{len(rows)} lead(s)** in the CSV file."
             )
 
-            if added_count > 0:
-                st.info(
-                    "Refresh the Leads list to see the imported leads."
-                )
+            if st.button(
+                "Import CSV Leads",
+                use_container_width=True,
+                key="import_csv_leads",
+            ):
 
-    except Exception as e:
-        st.error(
-            f"Could not read the CSV file: {e}"
+                added_count = 0
+                skipped_count = 0
+                failed_count = 0
+                results = []
+
+                progress = st.progress(0)
+
+                def get_value(row, column):
+                    for original_name, normalized_name in normalized_map.items():
+                        if normalized_name == column:
+                            value = row.get(original_name, "")
+                            return "" if value is None else str(value).strip()
+                    return ""
+
+                total_rows = len(rows)
+
+                for index, row in enumerate(rows):
+
+                    csv_row_number = index + 2
+                    company = get_value(row, "company")
+
+                    try:
+                        name = get_value(row, "name")
+                        email = get_value(row, "email")
+                        phone = get_value(row, "phone")
+                        industry = get_value(row, "industry")
+
+                        # Check required values
+                        if not all([
+                            name,
+                            company,
+                            email,
+                            phone,
+                            industry,
+                        ]):
+                            failed_count += 1
+                            results.append({
+                                "row": csv_row_number,
+                                "status": "Failed",
+                                "company": company,
+                                "detail": "Missing one or more required fields.",
+                            })
+                            continue
+
+                        # Duplicate check
+                        duplicate = find_duplicate_lead(
+                            email,
+                            phone,
+                        )
+
+                        if duplicate:
+                            skipped_count += 1
+                            results.append({
+                                "row": csv_row_number,
+                                "status": "Duplicate",
+                                "company": company,
+                                "detail": "A matching lead already exists.",
+                            })
+                            continue
+
+                        # Add lead to backend
+                        add_lead(
+                            company_name=company,
+                            industry=industry,
+                            contact_name=name,
+                            email=email,
+                            phone=phone,
+                            location=get_value(row, "location"),
+                            company_size=get_value(row, "company_size"),
+                            job_title=get_value(row, "job_title"),
+                            budget_currency=get_value(row, "budget_currency"),
+                            budget_amount=get_value(row, "budget_amount"),
+                            lead_source=get_value(row, "lead_source"),
+                            purchase_timeline=get_value(
+                                row, "purchase_timeline"
+                            ),
+                            current_crm=get_value(row, "current_crm"),
+                            pain_points=get_value(row, "pain_points"),
+                            business_goals=get_value(
+                                row, "business_goals"
+                            ),
+                            status=get_value(row, "status") or "New",
+                            notes=get_value(row, "notes"),
+                        )
+
+                        added_count += 1
+                        results.append({
+                            "row": csv_row_number,
+                            "status": "Created",
+                            "company": company,
+                            "detail": "",
+                        })
+
+                    except Exception as e:
+                        failed_count += 1
+                        results.append({
+                            "row": csv_row_number,
+                            "status": "Failed",
+                            "company": company,
+                            "detail": str(e),
+                        })
+
+                    progress.progress(
+                        (index + 1) / total_rows
+                    )
+
+                st.session_state.csv_import_summary = {
+                    "total_rows": total_rows,
+                    "added_count": added_count,
+                    "skipped_count": skipped_count,
+                    "failed_count": failed_count,
+                    "results": results,
+                }
+
+                st.rerun()
+
+        except Exception as e:
+            st.error(
+                f"Could not read the CSV file: {e}"
+            )
+
+    summary = st.session_state.csv_import_summary
+
+    if summary:
+        st.markdown(
+            "<div style='margin-top:14px;'></div>",
+            unsafe_allow_html=True,
         )
+        _render_import_results(summary)
+
+        if summary["added_count"] > 0:
+            st.info(
+                "Refresh the Leads list to see the imported leads."
+            )
+
+# ============================================================
+# Leads Directory Table
+# ============================================================
+
+def _full_lead_id(full_lead):
+    return full_lead.get("id", full_lead.get("lead_id"))
+
+
+def _render_leads_directory_table(leads):
+
+    st.markdown(
+        '<div class="section-title" style="margin-bottom:4px; font-size:20px;">Lead Records Directory</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<p class="section-subtitle">A complete record of every lead in the system, with full profile details.</p>',
+        unsafe_allow_html=True,
+    )
+
+    try:
+        full_leads = get_all_leads_full()
+    except Exception:
+        full_leads = []
+
+    full_by_id = {
+        _full_lead_id(full_lead): full_lead
+        for full_lead in full_leads
+    }
+
+    if not leads:
+        st.info("No leads to show yet.")
+        return
+
+    rows_html = []
+
+    for lead in leads:
+
+        (
+            lead_id,
+            company,
+            industry,
+            contact,
+            email,
+            phone,
+            status,
+            created_at,
+        ) = lead
+
+        extra = full_by_id.get(lead_id, {})
+
+        location = extra.get("location") or "—"
+        company_size = extra.get("company_size") or "—"
+        lead_source = extra.get("lead_source") or "—"
+
+        budget_currency = extra.get("budget_currency") or ""
+        budget_amount = extra.get("budget_amount") or ""
+        budget = f"{budget_currency} {budget_amount}".strip() or "—"
+
+        badge_class = _badge_class(status or "New")
+
+        rows_html.append(
+            _html(
+                f"""
+                <tr>
+                    <td class="leads-dir-id">{lead_id}</td>
+                    <td>{company or '&mdash;'}</td>
+                    <td>{contact or '&mdash;'}</td>
+                    <td>{email or '&mdash;'}</td>
+                    <td>{phone or '&mdash;'}</td>
+                    <td>{industry or '&mdash;'}</td>
+                    <td>{location}</td>
+                    <td>{company_size}</td>
+                    <td>{lead_source}</td>
+                    <td>{budget}</td>
+                    <td><span class="badge {badge_class}">{status or 'New'}</span></td>
+                </tr>
+                """
+            )
+        )
+
+    table_html = _html(
+        f"""
+        <div class="leads-directory-wrap">
+            <table class="leads-directory-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Company</th>
+                        <th>Contact</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Industry</th>
+                        <th>Location</th>
+                        <th>Company size</th>
+                        <th>Lead source</th>
+                        <th>Budget</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {''.join(rows_html)}
+                </tbody>
+            </table>
+        </div>
+        """
+    )
+
+    st.markdown(table_html, unsafe_allow_html=True)
+
 
 def show():
 
@@ -1283,44 +1355,9 @@ def show():
 
         st.session_state.selected_lead_id = None
 
-    if "show_add_form" not in st.session_state:
+    st.markdown('<div class="section-title" style="margin-bottom:0;">Leads</div>', unsafe_allow_html=True)
 
-        st.session_state.show_add_form = False
-
-    header_col, button_col = st.columns(
-        [5, 1]
-    )
-
-    with header_col:
-
-        st.subheader(
-            "Leads"
-        )
-
-    with button_col:
-
-        if st.button(
-            "+ Add lead",
-            use_container_width=True,
-        ):
-
-            st.session_state.show_add_form = (
-                not st.session_state.show_add_form
-            )
-
-    if st.session_state.show_add_form:
-
-        _render_add_lead_form()
-
-        st.markdown(
-            "<div style='margin-bottom:8px;'></div>",
-            unsafe_allow_html=True,
-        )
-
-    leads = (
-        get_all_leads()
-        + _build_sample_leads()
-    )
+    leads = get_all_leads()
 
     list_col, detail_col = st.columns(
         [1.2, 1.3]
@@ -1340,3 +1377,10 @@ def show():
         ):
 
             _render_detail_panel()
+
+    st.markdown(
+        "<div style='margin-top:28px;'></div>",
+        unsafe_allow_html=True,
+    )
+
+    _render_leads_directory_table(leads)

@@ -51,7 +51,7 @@ def show():
 
         st.markdown(f"""
             <div class="duplicate-alert">
-                <h4>⚠️ Duplicate {' & '.join(matched_on)} Detected</h4>
+                <h4>Duplicate {' & '.join(matched_on)} Detected</h4>
                 <p><b>Existing record:</b> {old[1]} | {old[3]} | {old[4]} | {old[5]}</p>
                 <p><b>New details entered:</b> {new['company_name']} | {new['contact_name']} | {new['email']} | {new['phone']}</p>
                 <p>Do you want to replace the existing lead's details with the new ones?</p>
@@ -60,7 +60,7 @@ def show():
 
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("✅ Yes, Replace Details", use_container_width=True):
+            if st.button("Yes, Replace Details", use_container_width=True):
                 update_lead(
                     old[0], new["company_name"], new["industry"],
                     new["contact_name"], new["email"], new["phone"]
@@ -70,7 +70,7 @@ def show():
                 st.session_state.duplicate_row = None
                 st.rerun()
         with col2:
-            if st.button("❌ No, Cancel", use_container_width=True):
+            if st.button("No, Cancel", use_container_width=True):
                 st.info("Cancelled. Existing lead was not changed.")
                 st.session_state.pending_lead = None
                 st.session_state.duplicate_row = None

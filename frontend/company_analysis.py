@@ -1,6 +1,8 @@
 import requests
 import streamlit as st
 
+from database import get_all_leads_full
+
 API_BASE = "http://127.0.0.1:8000"
 
 
@@ -16,13 +18,10 @@ def analyze_company(company_name, industry):
     # Step 1: Find the lead from backend
     # ---------------------------------------------------------
     try:
-        response = requests.get(
-            f"{API_BASE}/leads/",
-            timeout=30,
-        )
-        response.raise_for_status()
-
-        leads = response.json()
+        # Uses get_all_leads_full() (limit=100) instead of a bare
+        # GET request, so leads past the backend's default page
+        # size of 10 (e.g. from a bulk CSV import) are still found.
+        leads = get_all_leads_full()
 
     except requests.RequestException as e:
         return {
