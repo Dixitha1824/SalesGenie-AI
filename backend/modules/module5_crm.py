@@ -81,7 +81,12 @@ def get_crm_sync_logs(lead_id: int, db: Session = Depends(get_db)):
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
 
-    sync_logs = db.query(CRMSyncLog).filter(CRMSyncLog.lead_id == lead_id).all()
+    sync_logs = (
+    db.query(CRMSyncLog)
+    .filter(CRMSyncLog.lead_id == lead_id)
+    .order_by(CRMSyncLog.created_at.desc())
+    .all()
+)
     return sync_logs
 
 
@@ -99,7 +104,7 @@ def update_crm_sync_log(
     if not sync_log:
         raise HTTPException(status_code=404, detail="CRMSyncLog not found")
 
-    update_data = request.dict(exclude_unset=True)
+    update_data = request.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(sync_log, key, value)
 
@@ -122,4 +127,4 @@ def delete_crm_sync_log(sync_id: int, db: Session = Depends(get_db)):
     db.delete(sync_log)
     db.commit()
 
-    return {"message": "CRM Syn cLog deleted successfully"}
+    return {"message": "CRM Sync Log deleted successfully"}

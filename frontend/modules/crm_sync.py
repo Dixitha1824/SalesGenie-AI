@@ -89,14 +89,28 @@ def show():
     for log in logs_sorted:
         badge_class = STATUS_BADGE.get(log.get("sync_status"), "badge-new")
         synced_at = (log.get("synced_at") or "")[:16].replace("T", " ")
+        error = log.get("error_message") or "No errors"
+
         items_html += f"""
-            <div class="crm-log-item">
-                <div class="crm-log-top">
-                    <span class="crm-log-name">{log.get('crm_name', 'CRM')} &middot; {log.get('sync_type', 'Sync')}</span>
-                    <span class="badge {badge_class}">{log.get('sync_status', 'Unknown')}</span>
-                </div>
-                <div class="crm-log-meta">{log.get('records_synced', 0)} record(s) synced &middot; {synced_at}</div>
+        <div class="crm-log-item">
+            <div class="crm-log-top">
+                <span class="crm-log-name">
+                    {log.get('crm_name', 'CRM')} · {log.get('sync_type', 'Sync')}
+                </span>
+
+                <span class="badge {badge_class}">
+                    {log.get('sync_status', 'Unknown')}
+                </span>
             </div>
+
+            <div class="crm-log-meta">
+                {log.get('records_synced', 0)} record(s) synced · {synced_at}
+            </div>
+
+            <div class="crm-log-meta">
+                Error: {error}
+            </div>
+        </div>
         """
 
     st.markdown(items_html, unsafe_allow_html=True)

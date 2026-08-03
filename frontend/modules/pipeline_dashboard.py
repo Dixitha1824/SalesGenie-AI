@@ -46,11 +46,12 @@ def render_summary_metrics():
     )
 
     metrics = [
-        ("Avg Lead Score", f"{summary.get('average_lead_score', 0):.0f}", "m1"),
-        ("High-Priority Leads", summary.get("high_priority_leads", 0), "m2"),
-        ("Emails Sent", sent_label, "m3"),
-        ("Meetings Logged", summary.get("total_meetings", 0), "m4"),
-        ("CRM Syncs", summary.get("total_crm_syncs", 0), "m5"),
+        ("Total Leads", summary.get("total_leads", 0), "m1"),
+        ("Avg Lead Score", f"{summary.get('average_lead_score', 0):.0f}", "m2"),
+        ("High-Priority Leads", summary.get("high_priority_leads", 0), "m3"),
+        ("Emails Sent", sent_label, "m4"),
+        ("Meetings Logged", summary.get("total_meetings", 0), "m5"),
+        ("CRM Syncs", summary.get("total_crm_syncs", 0), "m6"),
     ]
 
     cols = st.columns(len(metrics))

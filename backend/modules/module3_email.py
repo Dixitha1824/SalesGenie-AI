@@ -115,11 +115,27 @@ def generate_email(
     prompt = f"""
 You are an AI Sales Assistant.
 
-Generate a professional cold email.
+Generate a personalized B2B sales outreach email.
+
+The email should:
+- Address the lead by name.
+- Mention the company naturally.
+- Refer to the lead's pain points and business goals.
+- Explain how our AI-powered SalesGenie platform can help.
+- Be professional and conversational.
+- End with a clear call-to-action requesting a demo, meeting, or reply.
 
 Lead Name: {lead.name}
 Company: {lead.company}
 Industry: {lead.industry}
+Job Title: {lead.job_title}
+Company Size: {lead.company_size}
+Business Goals: {lead.business_goals}
+Pain Points: {lead.pain_points}
+Current CRM: {lead.current_crm}
+Lead Source: {lead.lead_source}
+Purchase Timeline: {lead.purchase_timeline}
+Budget: {lead.budget_amount}
 
 Industry-specific strategy: {strategy}
 
@@ -129,6 +145,15 @@ Additional context:
 Return ONLY valid JSON.
 
 Rules:
+End the email with a strong call-to-action asking for a meeting, demo, or reply.
+
+Address the lead personally.
+
+Avoid generic sales language.
+
+Do not repeat the same sentence.
+
+Keep the email conversational.
 - email_subject: maximum 12 words
 - email_body: professional email, maximum 180 words
 - Follow the industry-specific strategy and additional context above when writing the email.
@@ -141,7 +166,13 @@ Return ONLY JSON in this format:
 }}
 """
 
-    result = ask_gemini_json(prompt)
+    try:
+        result = ask_gemini_json(prompt)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Email generation failed: {str(e)}"
+        )
 
     new_campaign = OutreachCampaign(
         lead_id=lead.id,
@@ -190,7 +221,7 @@ def edit_email(campaign_id: int, updated_data: EmailEditRequest, db: Session = D
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
-    update_fields = updated_data.dict(exclude_unset=True)
+    update_fields = updated_data.model_dump(exclude_unset=True)
     for field, value in update_fields.items():
         setattr(campaign, field, value)
 

@@ -64,7 +64,7 @@ def analyze_company(company_name, industry):
     # ---------------------------------------------------------
     try:
         ai_response = requests.post(
-            f"{API_BASE}/scoring/generate/{lead_id}",
+            f"{API_BASE}/analysis/generate/{lead_id}",
             timeout=120,
         )
 
@@ -101,13 +101,13 @@ def analyze_company(company_name, industry):
     )
 
     recommendation = result.get(
-        "recommendation",
-        "No recommendation available.",
+        "insight",
+        "No recommendation available."
     )
 
     next_best_action = result.get(
-        "next_best_action",
-        "No next action available.",
+        "opportunity",
+        "No next action available."
     )
 
     # ---------------------------------------------------------
@@ -117,18 +117,13 @@ def analyze_company(company_name, industry):
     return {
         "company_name": company_name,
         "industry": industry,
-
         "qualification_score": qualification_score,
-
         "conversion_probability": conversion_probability,
-
         "engagement_level": engagement_level,
 
         "insight": recommendation,
-
         "opportunity": next_best_action,
 
         "recommendation": recommendation,
-
         "next_best_action": next_best_action,
     }

@@ -81,7 +81,14 @@ Return ONLY JSON.
 }}
 """
 
-    result = ask_gemini_json(prompt)
+    try:
+        result = ask_gemini_json(prompt)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI summary generation failed: {str(e)}"
+        )
 
     new_interaction = SalesInteraction(
         lead_id=lead.id,
@@ -111,8 +118,11 @@ def get_meeting_summaries(lead_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Lead not found")
 
     interactions = (
-        db.query(SalesInteraction).filter(SalesInteraction.lead_id == lead_id).all()
-    )
+    db.query(SalesInteraction)
+    .filter(SalesInteraction.lead_id == lead_id)
+    .order_by(SalesInteraction.created_at.desc())
+    .all()
+)
     return interactions
 
 
@@ -134,7 +144,7 @@ def update_meeting_summary(
     if not interaction:
         raise HTTPException(status_code=404, detail="SalesInteraction not found")
 
-    update_data = request.dict(exclude_unset=True)
+    update_data = request.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(interaction, key, value)
 
